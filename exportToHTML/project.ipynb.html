@@ -1,0 +1,236 @@
+<html>
+<head>
+<title>project.ipynb</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #cf8e6d;}
+.s2 { color: #bcbec4;}
+.s3 { color: #6aab73;}
+.s4 { color: #7a7e85;}
+.s5 { color: #2aacb8;}
+.ls0 { height: 1px; border-width: 0; color: #43454a; background-color:#43454a}
+</style>
+</head>
+<body bgcolor="#191a1c">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+project.ipynb</font>
+</center></td></tr></table>
+<pre><span class="s0">#%% 
+</span><span class="s1">import </span><span class="s0">pandas </span><span class="s1">as </span><span class="s0">pd</span>
+<span class="s1">import </span><span class="s0">numpy </span><span class="s1">as </span><span class="s0">np</span>
+<span class="s1">import </span><span class="s0">matplotlib</span><span class="s2">.</span><span class="s0">pyplot </span><span class="s1">as </span><span class="s0">plt</span>
+<span class="s1">import </span><span class="s0">seaborn </span><span class="s1">as </span><span class="s0">sns</span>
+<span class="s1">import </span><span class="s0">openpyxl </span><span class="s1">as </span><span class="s0">xl</span>
+<span class="s1">from </span><span class="s0">IPython</span><span class="s2">.</span><span class="s0">core</span><span class="s2">.</span><span class="s0">pylabtools </span><span class="s1">import </span><span class="s0">figsize</span>
+<span class="s1">import </span><span class="s0">plotly</span><span class="s2">.</span><span class="s0">express </span><span class="s1">as </span><span class="s0">px</span>
+<span class="s1">import </span><span class="s0">networkx </span><span class="s1">as </span><span class="s0">nx</span>
+<span class="s1">from </span><span class="s0">sklearn</span><span class="s2">.</span><span class="s0">cluster </span><span class="s1">import </span><span class="s0">KMeans</span>
+<span class="s1">from </span><span class="s0">sklearn</span><span class="s2">.</span><span class="s0">metrics </span><span class="s1">import </span><span class="s0">silhouette_score</span>
+<span class="s1">from </span><span class="s0">sklearn</span><span class="s2">.</span><span class="s0">preprocessing </span><span class="s1">import </span><span class="s0">StandardScaler</span><hr class="ls0"><span class="s0">#%% 
+df </span><span class="s2">= </span><span class="s0">pd</span><span class="s2">.</span><span class="s0">read_excel</span><span class="s2">(</span><span class="s3">&quot;online_retail_II.xlsx&quot;</span><span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+df</span><span class="s2">.</span><span class="s0">head</span><span class="s2">()</span><hr class="ls0"><span class="s0">#%% 
+df</span><span class="s2">.</span><span class="s0">info</span><span class="s2">()</span><hr class="ls0"><span class="s0">#%% 
+df</span><span class="s2">.</span><span class="s0">shape</span><hr class="ls0"><span class="s0">#%% 
+df</span><span class="s2">.</span><span class="s0">isnull</span><span class="s2">().</span><span class="s0">sum</span><span class="s2">()</span>
+<span class="s4"># there is missing values at description and customer id</span>
+<span class="s4"># description missing values less than 1%  , Customer ID is approximiatly 20% missing values in data .</span>
+<span class="s4">#At Customer Id , I ll fill Nan to ananoym because I cant use median here it is ID.</span><hr class="ls0"><span class="s0">#%% 
+df</span><span class="s2">.</span><span class="s0">describe</span><span class="s2">()</span>
+<span class="s4">#1) there is minus at quantity and price , I ll check it if quantity it can be minus or not also at price there is mistake bc in real life there is no minus price but maybe there is product returns and refunds . I ll look at it</span>
+<span class="s4">#2) There is Nan value at Invoice Date</span><hr class="ls0"><span class="s0">#%% 
+df</span><span class="s2">[</span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Quantity&quot;</span><span class="s2">]&lt;</span><span class="s5">0</span><span class="s2">] </span><span class="s4"># here we can see clearly there is - values on Quantity</span>
+<span class="s4"># I did search about minus values at description , this minus it means  typically represent returns, refunds, or cancelled transactions.</span>
+<span class="s4"># If invoice start with C , it means cancelled</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># cancelled orders , we need to clean cancelled orders because I need net sales.</span>
+<span class="s0">df</span><span class="s2">[</span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Invoice&quot;</span><span class="s2">].</span><span class="s0">astype</span><span class="s2">(</span><span class="s0">str</span><span class="s2">).</span><span class="s0">str</span><span class="s2">.</span><span class="s0">startswith</span><span class="s2">(</span><span class="s3">&quot;C&quot;</span><span class="s2">)]</span><hr class="ls0"><span class="s0">#%% 
+df</span><span class="s2">[</span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Price&quot;</span><span class="s2">]&lt;</span><span class="s5">0</span><span class="s2">] </span><span class="s4">#I did my search and at price minus means could be ; product returns and refunds,Discounts, Promo Codes, and Vouchers,System Cancellations and Reversals.</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># we need look duplicates also</span>
+<span class="s0">df</span><span class="s2">[</span><span class="s0">df</span><span class="s2">.</span><span class="s0">duplicated</span><span class="s2">()] </span><span class="s4">#there is duplicate data also</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># we find evertything  I am going to cleaning</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4">## Cleaning</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4">#1) I am going to replace Nan to Anonym for Customer ID also I ll rename  Customer ID column to Customer_ID</span>
+<span class="s0">df</span><span class="s2">.</span><span class="s0">rename</span><span class="s2">(</span><span class="s0">columns</span><span class="s2">={</span><span class="s3">&quot;Customer ID&quot;</span><span class="s2">: </span><span class="s3">&quot;Customer_ID&quot;</span><span class="s2">}, </span><span class="s0">inplace</span><span class="s2">=</span><span class="s1">True</span><span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+df</span><span class="s2">[</span><span class="s3">&quot;Customer_ID&quot;</span><span class="s2">] = </span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Customer_ID&quot;</span><span class="s2">].</span><span class="s0">fillna</span><span class="s2">(</span><span class="s3">&quot;anonymous&quot;</span><span class="s2">)</span>
+<hr class="ls0"><span class="s0">#%% 
+df</span><span class="s2">.</span><span class="s0">isna</span><span class="s2">().</span><span class="s0">sum</span><span class="s2">() </span><span class="s4"># Customer_ID missing values are called anonymous right now.</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4">#2) description column , I am not going to clean because it just 2 k missing values also we can fill like no description</span>
+<span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Description&quot;</span><span class="s2">] = </span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Description&quot;</span><span class="s2">].</span><span class="s0">fillna</span><span class="s2">(</span><span class="s3">&quot;NO_DESCRIPTION&quot;</span><span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+df</span><span class="s2">.</span><span class="s0">isna</span><span class="s2">().</span><span class="s0">sum</span><span class="s2">()</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># I am going to delete minus values ,cancelled orders and duplicates</span><hr class="ls0"><span class="s0">#%% 
+df </span><span class="s2">= </span><span class="s0">df</span><span class="s2">[~</span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Invoice&quot;</span><span class="s2">].</span><span class="s0">astype</span><span class="s2">(</span><span class="s0">str</span><span class="s2">).</span><span class="s0">str</span><span class="s2">.</span><span class="s0">startswith</span><span class="s2">(</span><span class="s3">&quot;C&quot;</span><span class="s2">)]</span>
+<span class="s0">df </span><span class="s2">= </span><span class="s0">df</span><span class="s2">[</span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Quantity&quot;</span><span class="s2">] &gt; </span><span class="s5">0</span><span class="s2">]</span>
+<span class="s0">df </span><span class="s2">= </span><span class="s0">df</span><span class="s2">[</span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Price&quot;</span><span class="s2">] &gt; </span><span class="s5">0</span><span class="s2">]</span>
+<span class="s0">df </span><span class="s2">= </span><span class="s0">df</span><span class="s2">.</span><span class="s0">drop_duplicates</span><span class="s2">()</span><hr class="ls0"><span class="s0">#%% 
+df</span><span class="s2">[</span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Invoice&quot;</span><span class="s2">].</span><span class="s0">astype</span><span class="s2">(</span><span class="s0">str</span><span class="s2">).</span><span class="s0">str</span><span class="s2">.</span><span class="s0">startswith</span><span class="s2">(</span><span class="s3">&quot;C&quot;</span><span class="s2">)] </span><span class="s4"># I checked the column again and its clean right now.</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># EDA</span><hr class="ls0"><span class="s0">#%% 
+top_products </span><span class="s2">= (</span>
+    <span class="s0">df</span><span class="s2">.</span><span class="s0">groupby</span><span class="s2">(</span><span class="s3">&quot;Description&quot;</span><span class="s2">)[</span><span class="s3">&quot;Quantity&quot;</span><span class="s2">]</span>
+      <span class="s2">.</span><span class="s0">sum</span><span class="s2">()</span>
+      <span class="s2">.</span><span class="s0">sort_values</span><span class="s2">(</span><span class="s0">ascending</span><span class="s2">=</span><span class="s1">False</span><span class="s2">)</span>
+      <span class="s2">.</span><span class="s0">head</span><span class="s2">(</span><span class="s5">5</span><span class="s2">)</span>
+<span class="s2">)</span>
+<span class="s0">print</span><span class="s2">(</span><span class="s3">&quot;Top 5 products:</span><span class="s1">\n </span><span class="s3">&quot;</span><span class="s2">,</span><span class="s0">top_products</span><span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+plt</span><span class="s2">.</span><span class="s0">figure</span><span class="s2">(</span><span class="s0">figsize </span><span class="s2">=(</span><span class="s5">20</span><span class="s2">,</span><span class="s5">10</span><span class="s2">))</span>
+<span class="s0">sns</span><span class="s2">.</span><span class="s0">barplot</span><span class="s2">(</span><span class="s0">data</span><span class="s2">=</span><span class="s0">top_products</span><span class="s2">,</span><span class="s0">orient</span><span class="s2">=</span><span class="s3">&quot;h&quot;</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">xticks</span><span class="s2">(</span><span class="s0">rotation_mode</span><span class="s2">=</span><span class="s3">'anchor'</span><span class="s2">,</span><span class="s0">fontsize</span><span class="s2">=</span><span class="s5">10</span><span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+plt</span><span class="s2">.</span><span class="s0">figure</span><span class="s2">(</span><span class="s0">figsize</span><span class="s2">=(</span><span class="s5">10</span><span class="s2">,</span><span class="s5">10</span><span class="s2">))</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">pie</span><span class="s2">(</span><span class="s0">top_products</span><span class="s2">.</span><span class="s0">values</span><span class="s2">,</span>
+        <span class="s0">labels</span><span class="s2">=</span><span class="s0">top_products</span><span class="s2">.</span><span class="s0">index</span><span class="s2">,</span>
+        <span class="s0">autopct </span><span class="s2">= </span><span class="s3">&quot;%1.1f%%&quot;</span><span class="s2">,</span>
+        <span class="s0">startangle </span><span class="s2">= </span><span class="s5">90</span>
+<span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># Highest top 5 revenue products and monthly sales trend</span>
+<span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">] = </span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Quantity&quot;</span><span class="s2">] * </span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Price&quot;</span><span class="s2">]</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># Monthly sales trend</span>
+<span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;YearMonth&quot;</span><span class="s2">] = </span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;InvoiceDate&quot;</span><span class="s2">].</span><span class="s0">dt</span><span class="s2">.</span><span class="s0">to_period</span><span class="s2">(</span><span class="s3">&quot;M&quot;</span><span class="s2">)</span>
+
+<span class="s0">monthly_revenue </span><span class="s2">= </span><span class="s0">df</span><span class="s2">.</span><span class="s0">groupby</span><span class="s2">(</span><span class="s3">&quot;YearMonth&quot;</span><span class="s2">)[</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">].</span><span class="s0">sum</span><span class="s2">().</span><span class="s0">reset_index</span><span class="s2">()</span>
+<span class="s0">monthly_revenue</span><span class="s2">[</span><span class="s3">&quot;YearMonth&quot;</span><span class="s2">] = </span><span class="s0">monthly_revenue</span><span class="s2">[</span><span class="s3">&quot;YearMonth&quot;</span><span class="s2">].</span><span class="s0">astype</span><span class="s2">(</span><span class="s0">str</span><span class="s2">)</span>
+
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">figure</span><span class="s2">(</span><span class="s0">figsize</span><span class="s2">=(</span><span class="s5">14</span><span class="s2">, </span><span class="s5">6</span><span class="s2">))</span>
+<span class="s0">sns</span><span class="s2">.</span><span class="s0">lineplot</span><span class="s2">(</span><span class="s0">data</span><span class="s2">=</span><span class="s0">monthly_revenue</span><span class="s2">, </span><span class="s0">x</span><span class="s2">=</span><span class="s3">&quot;YearMonth&quot;</span><span class="s2">, </span><span class="s0">y</span><span class="s2">=</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">xticks</span><span class="s2">(</span><span class="s0">rotation</span><span class="s2">=</span><span class="s5">45</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">title</span><span class="s2">(</span><span class="s3">&quot;Monthly Revenue Trend&quot;</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">xlabel</span><span class="s2">(</span><span class="s3">&quot;Month&quot;</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">ylabel</span><span class="s2">(</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">tight_layout</span><span class="s2">()</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">show</span><span class="s2">()</span><hr class="ls0"><span class="s0">#%% 
+top_5_products </span><span class="s2">= </span><span class="s0">df</span><span class="s2">.</span><span class="s0">groupby</span><span class="s2">(</span><span class="s3">&quot;Description&quot;</span><span class="s2">)[</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">].</span><span class="s0">sum</span><span class="s2">().</span><span class="s0">nlargest</span><span class="s2">(</span><span class="s5">5</span><span class="s2">)</span>
+
+<span class="s0">print</span><span class="s2">(</span><span class="s0">top_5_products</span><span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4">#outlier detection</span>
+<span class="s0">sns</span><span class="s2">.</span><span class="s0">boxplot</span><span class="s2">(</span><span class="s0">y</span><span class="s2">=</span><span class="s0">df</span><span class="s2">[</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">])</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># TOP 10 revenue COUNTRY</span>
+<span class="s0">top_10_countries </span><span class="s2">= </span><span class="s0">df</span><span class="s2">.</span><span class="s0">groupby</span><span class="s2">(</span><span class="s3">&quot;Country&quot;</span><span class="s2">)[</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">].</span><span class="s0">sum</span><span class="s2">().</span><span class="s0">nlargest</span><span class="s2">(</span><span class="s5">10</span><span class="s2">).</span><span class="s0">index</span><hr class="ls0"><span class="s0">#%% 
+top10_country_plot </span><span class="s2">= </span><span class="s0">df</span><span class="s2">.</span><span class="s0">groupby</span><span class="s2">(</span><span class="s3">&quot;Country&quot;</span><span class="s2">)[</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">].</span><span class="s0">sum</span><span class="s2">().</span><span class="s0">nlargest</span><span class="s2">(</span><span class="s5">10</span><span class="s2">).</span><span class="s0">reset_index</span><span class="s2">()</span>
+<span class="s0">sns</span><span class="s2">.</span><span class="s0">barplot</span><span class="s2">(</span><span class="s0">data</span><span class="s2">=</span><span class="s0">top10_country_plot</span><span class="s2">, </span><span class="s0">x</span><span class="s2">=</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">, </span><span class="s0">y</span><span class="s2">=</span><span class="s3">&quot;Country&quot;</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">title</span><span class="s2">(</span><span class="s3">&quot;Top 10 Countries by Revenue&quot;</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">xlabel</span><span class="s2">(</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">show</span><span class="s2">()</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># Top 10 revenue country</span>
+<span class="s0">top10_country </span><span class="s2">= (</span>
+    <span class="s0">df</span><span class="s2">.</span><span class="s0">groupby</span><span class="s2">(</span><span class="s3">&quot;Country&quot;</span><span class="s2">)[</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">]</span>
+      <span class="s2">.</span><span class="s0">sum</span><span class="s2">()</span>
+      <span class="s2">.</span><span class="s0">sort_values</span><span class="s2">(</span><span class="s0">ascending</span><span class="s2">=</span><span class="s1">False</span><span class="s2">)</span>
+      <span class="s2">.</span><span class="s0">head</span><span class="s2">(</span><span class="s5">10</span><span class="s2">)</span>
+      <span class="s2">.</span><span class="s0">reset_index</span><span class="s2">()</span>
+<span class="s2">)</span>
+
+<span class="s0">fig </span><span class="s2">= </span><span class="s0">px</span><span class="s2">.</span><span class="s0">choropleth</span><span class="s2">(</span>
+    <span class="s0">top10_country</span><span class="s2">,</span>
+    <span class="s0">locations</span><span class="s2">=</span><span class="s3">&quot;Country&quot;</span><span class="s2">,</span>
+    <span class="s0">locationmode</span><span class="s2">=</span><span class="s3">&quot;country names&quot;</span><span class="s2">,</span>
+    <span class="s0">color</span><span class="s2">=</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">,</span>
+    <span class="s0">hover_name</span><span class="s2">=</span><span class="s3">&quot;Country&quot;</span><span class="s2">,</span>
+    <span class="s0">title</span><span class="s2">=</span><span class="s3">&quot;Top 10 Countries by Revenue&quot;</span><span class="s2">,</span>
+    <span class="s0">color_continuous_scale</span><span class="s2">=</span><span class="s3">&quot;Viridis&quot;</span>
+<span class="s2">)</span>
+
+<span class="s0">fig</span><span class="s2">.</span><span class="s0">update_geos</span><span class="s2">(</span>
+    <span class="s0">fitbounds</span><span class="s2">=</span><span class="s3">&quot;locations&quot;</span><span class="s2">,</span>
+    <span class="s0">visible</span><span class="s2">=</span><span class="s1">True</span>
+<span class="s2">)</span>
+
+<span class="s0">fig</span><span class="s2">.</span><span class="s0">show</span><span class="s2">()</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># Basket matrix</span>
+<span class="s0">basket </span><span class="s2">= (</span>
+    <span class="s0">df</span><span class="s2">.</span><span class="s0">groupby</span><span class="s2">([</span><span class="s3">'Invoice'</span><span class="s2">, </span><span class="s3">'Description'</span><span class="s2">])[</span><span class="s3">'Quantity'</span><span class="s2">]</span>
+      <span class="s2">.</span><span class="s0">sum</span><span class="s2">()</span>
+      <span class="s2">.</span><span class="s0">unstack</span><span class="s2">()</span>
+      <span class="s2">.</span><span class="s0">fillna</span><span class="s2">(</span><span class="s5">0</span><span class="s2">)</span>
+<span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+basket </span><span class="s2">= (</span><span class="s0">basket </span><span class="s2">&gt; </span><span class="s5">0</span><span class="s2">).</span><span class="s0">astype</span><span class="s2">(</span><span class="s0">int</span><span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+basket</span><span class="s2">.</span><span class="s0">dtypes</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s1">from </span><span class="s0">sklearn</span><span class="s2">.</span><span class="s0">metrics</span><span class="s2">.</span><span class="s0">pairwise </span><span class="s1">import </span><span class="s0">cosine_similarity</span><hr class="ls0"><span class="s0">#%% 
+product_matrix </span><span class="s2">= </span><span class="s0">basket</span><span class="s2">.</span><span class="s0">T</span>
+
+<span class="s0">similarity_matrix </span><span class="s2">= </span><span class="s0">cosine_similarity</span><span class="s2">(</span><span class="s0">product_matrix</span><span class="s2">)</span>
+
+<span class="s0">similarity_df </span><span class="s2">= </span><span class="s0">pd</span><span class="s2">.</span><span class="s0">DataFrame</span><span class="s2">(</span>
+    <span class="s0">similarity_matrix</span><span class="s2">,</span>
+    <span class="s0">index</span><span class="s2">=</span><span class="s0">product_matrix</span><span class="s2">.</span><span class="s0">index</span><span class="s2">,</span>
+    <span class="s0">columns</span><span class="s2">=</span><span class="s0">product_matrix</span><span class="s2">.</span><span class="s0">index</span>
+<span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># best top 10 popular product</span>
+<span class="s0">top10_products </span><span class="s2">= </span><span class="s0">basket</span><span class="s2">.</span><span class="s0">sum</span><span class="s2">().</span><span class="s0">sort_values</span><span class="s2">(</span><span class="s0">ascending</span><span class="s2">=</span><span class="s1">False</span><span class="s2">).</span><span class="s0">head</span><span class="s2">(</span><span class="s5">10</span><span class="s2">).</span><span class="s0">index</span>
+
+<span class="s0">heatmap_df </span><span class="s2">= </span><span class="s0">similarity_df</span><span class="s2">.</span><span class="s0">loc</span><span class="s2">[</span><span class="s0">top10_products</span><span class="s2">, </span><span class="s0">top10_products</span><span class="s2">]</span><hr class="ls0"><span class="s0">#%% 
+plt</span><span class="s2">.</span><span class="s0">figure</span><span class="s2">(</span><span class="s0">figsize</span><span class="s2">=(</span><span class="s5">10</span><span class="s2">,</span><span class="s5">12</span><span class="s2">))</span>
+<span class="s0">sns</span><span class="s2">.</span><span class="s0">heatmap</span><span class="s2">(</span><span class="s0">heatmap_df</span><span class="s2">,</span><span class="s0">annot</span><span class="s2">=</span><span class="s1">True</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">show</span><span class="s2">()</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># Top similar products</span>
+<span class="s1">def </span><span class="s0">get_top_similar_products</span><span class="s2">(</span><span class="s0">similarity_df</span><span class="s2">, </span><span class="s0">n</span><span class="s2">=</span><span class="s5">10</span><span class="s2">):</span>
+
+    <span class="s0">recommendations </span><span class="s2">= []</span>
+
+    <span class="s1">for </span><span class="s0">product </span><span class="s1">in </span><span class="s0">similarity_df</span><span class="s2">.</span><span class="s0">index</span><span class="s2">:</span>
+
+        <span class="s0">similar </span><span class="s2">= </span><span class="s0">similarity_df</span><span class="s2">.</span><span class="s0">loc</span><span class="s2">[</span><span class="s0">product</span><span class="s2">]</span>
+
+        <span class="s0">similar </span><span class="s2">= </span><span class="s0">similar</span><span class="s2">.</span><span class="s0">drop</span><span class="s2">(</span><span class="s0">product</span><span class="s2">)</span>
+
+        <span class="s0">most_similar </span><span class="s2">= </span><span class="s0">similar</span><span class="s2">.</span><span class="s0">idxmax</span><span class="s2">()</span>
+
+        <span class="s0">score </span><span class="s2">= </span><span class="s0">similar</span><span class="s2">.</span><span class="s0">max</span><span class="s2">()</span>
+
+        <span class="s0">recommendations</span><span class="s2">.</span><span class="s0">append</span><span class="s2">(</span>
+            <span class="s2">[</span><span class="s0">product</span><span class="s2">, </span><span class="s0">most_similar</span><span class="s2">, </span><span class="s0">score</span><span class="s2">]</span>
+        <span class="s2">)</span>
+
+    <span class="s0">recommendations_df </span><span class="s2">= </span><span class="s0">pd</span><span class="s2">.</span><span class="s0">DataFrame</span><span class="s2">(</span>
+        <span class="s0">recommendations</span><span class="s2">,</span>
+        <span class="s0">columns</span><span class="s2">=[</span>
+            <span class="s3">&quot;Product&quot;</span><span class="s2">,</span>
+            <span class="s3">&quot;Most Similar Product&quot;</span><span class="s2">,</span>
+            <span class="s3">&quot;Similarity Score&quot;</span>
+        <span class="s2">]</span>
+    <span class="s2">)</span>
+
+    <span class="s1">return </span><span class="s0">recommendations_df</span><span class="s2">.</span><span class="s0">sort_values</span><span class="s2">(</span>
+        <span class="s3">&quot;Similarity Score&quot;</span><span class="s2">,</span>
+        <span class="s0">ascending</span><span class="s2">=</span><span class="s1">False</span>
+    <span class="s2">).</span><span class="s0">head</span><span class="s2">(</span><span class="s0">n</span><span class="s2">)</span>
+<hr class="ls0"><span class="s0">#%% 
+top_similar </span><span class="s2">= </span><span class="s0">get_top_similar_products</span><span class="s2">(</span><span class="s0">similarity_df</span><span class="s2">,</span><span class="s0">n</span><span class="s2">=</span><span class="s5">10</span><span class="s2">)</span>
+<span class="s0">top_similar</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4">### Similarity Network</span><hr class="ls0"><span class="s0">#%% 
+network_df </span><span class="s2">= </span><span class="s0">top_similar</span><span class="s2">.</span><span class="s0">head</span><span class="s2">(</span><span class="s5">15</span><span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+G </span><span class="s2">= </span><span class="s0">nx</span><span class="s2">.</span><span class="s0">Graph</span><span class="s2">()</span>
+<span class="s1">for </span><span class="s0">_</span><span class="s2">, </span><span class="s0">row </span><span class="s1">in </span><span class="s0">network_df</span><span class="s2">.</span><span class="s0">iterrows</span><span class="s2">():</span>
+    <span class="s0">G</span><span class="s2">.</span><span class="s0">add_edge</span><span class="s2">(</span><span class="s0">row</span><span class="s2">[</span><span class="s3">&quot;Product&quot;</span><span class="s2">],</span><span class="s0">row</span><span class="s2">[</span><span class="s3">&quot;Most Similar Product&quot;</span><span class="s2">],</span><span class="s0">weight</span><span class="s2">=</span><span class="s0">row</span><span class="s2">[</span><span class="s3">&quot;Similarity Score&quot;</span><span class="s2">])</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">figure</span><span class="s2">(</span><span class="s0">figsize</span><span class="s2">=(</span><span class="s5">15</span><span class="s2">,</span><span class="s5">15</span><span class="s2">))</span>
+<span class="s0">pos </span><span class="s2">= </span><span class="s0">nx</span><span class="s2">.</span><span class="s0">spring_layout</span><span class="s2">(</span><span class="s0">G</span><span class="s2">,</span><span class="s0">seed</span><span class="s2">=</span><span class="s5">42</span><span class="s2">)</span>
+<span class="s0">nx</span><span class="s2">.</span><span class="s0">draw</span><span class="s2">(</span>
+    <span class="s0">G</span><span class="s2">,</span>
+    <span class="s0">pos</span><span class="s2">,</span>
+    <span class="s0">with_labels</span><span class="s2">=</span><span class="s1">True</span><span class="s2">,</span>
+    <span class="s0">node_size</span><span class="s2">=</span><span class="s5">2000</span>
+<span class="s2">)</span>
+
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">title</span><span class="s2">(</span><span class="s3">&quot;Product Similarity Network&quot;</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">show</span><span class="s2">()</span><hr class="ls0"><span class="s0">#%% md 
+### K MEANS <hr class="ls0">#%% 
+</span><span class="s4"># Product features</span>
+<span class="s0">product_features </span><span class="s2">= </span><span class="s0">df</span><span class="s2">.</span><span class="s0">groupby</span><span class="s2">(</span><span class="s3">&quot;Description&quot;</span><span class="s2">).</span><span class="s0">agg</span><span class="s2">(</span>
+    <span class="s0">TotalQuantity</span><span class="s2">=(</span><span class="s3">&quot;Quantity&quot;</span><span class="s2">, </span><span class="s3">&quot;sum&quot;</span><span class="s2">),</span>
+    <span class="s0">TotalRevenue</span><span class="s2">=(</span><span class="s3">&quot;Revenue&quot;</span><span class="s2">, </span><span class="s3">&quot;sum&quot;</span><span class="s2">)</span>
+<span class="s2">).</span><span class="s0">reset_index</span><span class="s2">()</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># Scaling and clustering</span>
+<span class="s4"># First I tried n_clusters 4 but after I compared the k values and k = 2 gives better silhouette score . That's why I changed i</span>
+<span class="s0">scaled </span><span class="s2">= </span><span class="s0">StandardScaler</span><span class="s2">().</span><span class="s0">fit_transform</span><span class="s2">(</span><span class="s0">product_features</span><span class="s2">[[</span><span class="s3">&quot;TotalQuantity&quot;</span><span class="s2">, </span><span class="s3">&quot;TotalRevenue&quot;</span><span class="s2">]])</span>
+<span class="s0">product_features</span><span class="s2">[</span><span class="s3">&quot;Cluster&quot;</span><span class="s2">] = </span><span class="s0">KMeans</span><span class="s2">(</span><span class="s0">n_clusters</span><span class="s2">=</span><span class="s5">2</span><span class="s2">, </span><span class="s0">random_state</span><span class="s2">=</span><span class="s5">42</span><span class="s2">).</span><span class="s0">fit_predict</span><span class="s2">(</span><span class="s0">scaled</span><span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># Evaluation</span>
+<span class="s0">print</span><span class="s2">(</span><span class="s3">f&quot;Silhouette Score: </span><span class="s1">{</span><span class="s0">silhouette_score</span><span class="s2">(</span><span class="s0">scaled</span><span class="s2">, </span><span class="s0">product_features</span><span class="s2">[</span><span class="s3">'Cluster'</span><span class="s2">])</span><span class="s1">}</span><span class="s3">&quot;</span><span class="s2">)</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># Visualization</span>
+<span class="s0">sns</span><span class="s2">.</span><span class="s0">scatterplot</span><span class="s2">(</span><span class="s0">data</span><span class="s2">=</span><span class="s0">product_features</span><span class="s2">, </span><span class="s0">x</span><span class="s2">=</span><span class="s3">&quot;TotalQuantity&quot;</span><span class="s2">, </span><span class="s0">y</span><span class="s2">=</span><span class="s3">&quot;TotalRevenue&quot;</span><span class="s2">, </span><span class="s0">hue</span><span class="s2">=</span><span class="s3">&quot;Cluster&quot;</span><span class="s2">, </span><span class="s0">palette</span><span class="s2">=</span><span class="s3">&quot;Set1&quot;</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">title</span><span class="s2">(</span><span class="s3">&quot;Product Clusters (K-Means)&quot;</span><span class="s2">)</span>
+<span class="s0">plt</span><span class="s2">.</span><span class="s0">show</span><span class="s2">()</span><hr class="ls0"><span class="s0">#%% 
+</span><span class="s4"># Comparing different K values</span>
+<span class="s1">for </span><span class="s0">k </span><span class="s1">in </span><span class="s0">range</span><span class="s2">(</span><span class="s5">2</span><span class="s2">, </span><span class="s5">5</span><span class="s2">):</span>
+    <span class="s0">labels </span><span class="s2">= </span><span class="s0">KMeans</span><span class="s2">(</span><span class="s0">n_clusters</span><span class="s2">=</span><span class="s0">k</span><span class="s2">, </span><span class="s0">random_state</span><span class="s2">=</span><span class="s5">42</span><span class="s2">).</span><span class="s0">fit_predict</span><span class="s2">(</span><span class="s0">scaled</span><span class="s2">)</span>
+    <span class="s0">print</span><span class="s2">(</span><span class="s3">f&quot;K=</span><span class="s1">{</span><span class="s0">k</span><span class="s1">} </span><span class="s3">-&gt; Silhouette Score: </span><span class="s1">{</span><span class="s0">silhouette_score</span><span class="s2">(</span><span class="s0">scaled</span><span class="s2">, </span><span class="s0">labels</span><span class="s2">)</span><span class="s1">}</span><span class="s3">&quot;</span><span class="s2">)</span></pre>
+</body>
+</html>
